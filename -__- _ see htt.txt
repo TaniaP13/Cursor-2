@@ -26,6 +26,9 @@ ZOHO.embeddedApp.on("NotifyAndWait", function (Flayout) {
     self.Match = Flayout.data.Match;
     self.Vendor = Flayout.data.Vendor;
     self.trigger = "";
+    if (typeof document !== "undefined" && document.body) {
+        document.body.classList.remove("painting-widget");
+    }
 
 
     if(Flayout.data.Module_For_Subform != "Repairs")
@@ -397,9 +400,40 @@ ZOHO.embeddedApp.on("NotifyAndWait", function (Flayout) {
 
     if(self.Module == "Painting")
     {
+        if(typeof document !== "undefined" && document.body)
+        {
+            document.body.classList.add("painting-widget");
+        }
         var style = document.createElement('style');
         document.head.appendChild(style);
-        style.textContent = ".swal2-popup { position: absolute; top: -35%; }";
+        var paintingStyles = "" +
+            ".swal2-popup { position: absolute; top: -35%; }" +
+            ".painting-widget #table-body tr.painting-row td { border: none; padding: 0; }" +
+            ".painting-widget #table-body tr.painting-summary-row td { border: none; padding: 0; }" +
+            ".painting-widget .painting-card-cell { padding-bottom: 12px; }" +
+            ".painting-widget .painting-card { background: #ffffff; border: 1px solid #dfe3eb; border-radius: 12px; padding: 16px 20px; box-shadow: 0 6px 18px rgba(34,41,57,0.08); display: flex; flex-direction: column; gap: 12px; }" +
+            ".painting-widget .painting-card__header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }" +
+            ".painting-widget .painting-card__title { font-family: Zoho_Puvi_Medium, sans-serif; font-size: 1rem; font-weight: 600; color: #5464f2; text-decoration: none; }" +
+            ".painting-widget .painting-card__title:hover { text-decoration: underline; }" +
+            ".painting-widget .painting-card__meta { font-size: 0.85rem; color: #6b7280; font-family: Zoho_Puvi_Medium, sans-serif; }" +
+            ".painting-widget .painting-card__description { margin: 0; font-size: 0.85rem; color: #6b7280; }" +
+            ".painting-widget .painting-card__fields { display: flex; flex-wrap: wrap; gap: 16px; }" +
+            ".painting-widget .painting-field { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; }" +
+            ".painting-widget .painting-field__label { font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 600; color: #6b7280; }" +
+            ".painting-widget .painting-field__helper { font-size: 0.7rem; color: #9ca3af; }" +
+            ".painting-widget .painting-input, .painting-widget .painting-select { height: 44px; border-radius: 8px; border: 1px solid #cdd2de; font-size: 0.95rem; color: #1f2433; padding: 0 12px; background-color: #ffffff; }" +
+            ".painting-widget .painting-input--emphasis { border-left: 4px solid #5464f2; }" +
+            ".painting-widget .painting-input:read-only { background-color: #f7f8fa; color: #5b6170; }" +
+            ".painting-widget .painting-summary-card { border: 1px dashed #cfd3de; border-radius: 12px; padding: 16px 20px; background: #f9fafb; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }" +
+            ".painting-widget .painting-summary-card__label { font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 600; color: #4b5563; }" +
+            ".painting-widget .painting-summary-card__helper { font-size: 0.75rem; color: #6b7280; margin: 4px 0 0; }" +
+            ".painting-widget .painting-summary-card__action { flex: 1 1 220px; display: flex; justify-content: flex-end; }" +
+            ".painting-widget .painting-summary-card input { height: 44px; border-radius: 8px; border: 1px solid #cdd2de; font-size: 1rem; padding: 0 12px; }" +
+            ".painting-widget .painting-checkbox-cell { width: 1px; }" +
+            ".painting-widget .match-validation.invalid { border-color: #f87171; background-color: #fef2f2; }" +
+            ".painting-widget .match-validation.valid { border-color: #34d399; background-color: #ecfdf5; }" +
+            ".painting-widget .painting-summary-card--inline { align-items: flex-start; }";
+        style.textContent = paintingStyles;
 
         $(".tooltip-icon").show();
 
@@ -638,15 +672,8 @@ Table = {
             }
             if(Type === "Painting2")
             {
+                column.classList.add("painting-row");
                 var Name = Entity.Name != null ? Entity.Name : Entity.Record_Name;
-
-
-                column.innerHTML = "" +
-                    "<td style=\"width: 26px;\"><input style='display: none;' type='checkbox' id='"+Entity.id +"' data-item='" + Entity.id + "' data-type='"+Type+"' data-new_item='' data-uuid='"+uuid+"'  class=\"form-check-input item \" checked='checked'></td>";
-                column.innerHTML +=
-                    "<td style=\"width: 36px;\"><a target='_blank' href='https://crm.zoho.eu/crm/deinautoguide/tab/CustomModule47/" + Entity.id + "' style='font-family: Zoho_Puvi_Medium, sans-serif;font-size: 15;color: #5464f2;' id='Record_Name-" + uuid + "'>" + Name + "</a></td>";
-
-
                 var Subform_Cost = 0;
                 var Expected_Cost = 0;
                 var Subform_Offer_Price = 0;
@@ -665,25 +692,75 @@ Table = {
                     }
                 });
 
-
-                //Net_Price
-
-
-                if(self.Match === false)
+                var meta = "";
+                if(Entity.Painting_Category !== undefined && Entity.Painting_Category !== null && Entity.Painting_Category !== "")
                 {
-                    column.innerHTML +=
-                        "<td style=\"width: 86px;\"><input style=\"height: 35px;border-left: 2px solid red;\"  id='Offer_Price-" + uuid + "' class=\"form-control\"  value='" + Subform_Offer_Price.toFixed(2) + "'></td>" +
-                        "<td style=\"width: 86px;\"><input style=\"height: 35px;border-left: 2px solid red;\"  id='Expected_Cost-" + uuid + "' class=\"form-control\"  value='" + Expected_Cost.toFixed(2) + "' ></td>";
+                    meta = Entity.Painting_Category;
                 }
+                else if(Entity.Category !== undefined && Entity.Category !== null && Entity.Category !== "")
+                {
+                    meta = Entity.Category;
+                }
+                var metaHtml = meta !== "" ? "<span class=\"painting-card__meta\">" + meta + "</span>" : "";
+                var descriptionHtml = "";
+                if(Entity.Description !== undefined && Entity.Description !== null && Entity.Description !== "")
+                {
+                    descriptionHtml = "<p class=\"painting-card__description\">" + Entity.Description + "</p>";
+                }
+
+                var offerAttributes = self.Match ? " readonly" : "";
+                var offerField = "" +
+                    "<div class=\"painting-field\">" +
+                        "<label class=\"painting-field__label\" for='Offer_Price-" + uuid + "'>Offer Price (€)</label>" +
+                        "<input type='text' inputmode='decimal' id='Offer_Price-" + uuid + "' class=\"form-control painting-input painting-input--emphasis\" value='" + Subform_Offer_Price.toFixed(2) + "'" + offerAttributes + ">" +
+                        "<span class=\"painting-field__helper\">Quoted amount shared with the customer.</span>" +
+                    "</div>";
+
+                var secondaryInputId = "";
+                var secondaryLabel = "";
+                var secondaryValue = "";
+                var secondaryOnchange = "";
+                var helperMessage = "";
+
                 if(self.Match === true)
                 {
-                    column.innerHTML +=
-                        "<td style=\"width: 86px;\"><input style=\"background-color: #f5f6f8;height: 35px;border-left: 2px solid red;\"  id='Offer_Price-" + uuid + "' class=\"form-control\"  value='" + Subform_Offer_Price.toFixed(2) + "' readonly></td>" +
-                        "<td style=\"width: 86px;\"><input style=\"height: 35px;border-left: 2px solid red;\"  id='Cost-" + uuid + "' class=\"form-control\"  value='" + Subform_Cost.toFixed(2) + "'  onchange=\"Table.colorAndCalculate()\"></td>";
+                    secondaryInputId = "Cost-" + uuid;
+                    secondaryLabel = "Actual Cost (€)";
+                    secondaryValue = Subform_Cost.toFixed(2);
+                    secondaryOnchange = " onchange=\"Table.colorAndCalculate()\"";
+                    helperMessage = "Ensure the sum matches " + self.Total_Cost_and_Bills.toFixed(2) + " €.";
+                }
+                else
+                {
+                    secondaryInputId = "Expected_Cost-" + uuid;
+                    secondaryLabel = "Expected Cost (€)";
+                    secondaryValue = Expected_Cost.toFixed(2);
+                    secondaryOnchange = " onchange=\"Table.calculate('"+uuid+"','Expected_Cost')\"";
+                    helperMessage = "Estimate upcoming spend before approval.";
                 }
 
+                var secondaryField = "" +
+                    "<div class=\"painting-field\">" +
+                        "<label class=\"painting-field__label\" for='" + secondaryInputId + "'>" + secondaryLabel + "</label>" +
+                        "<input type='text' inputmode='decimal' id='" + secondaryInputId + "' class=\"form-control painting-input painting-input--emphasis\" value='" + secondaryValue + "'" + secondaryOnchange + ">" +
+                        "<span class=\"painting-field__helper\">" + helperMessage + "</span>" +
+                    "</div>";
 
-
+                column.innerHTML = "" +
+                    "<td class=\"painting-checkbox-cell\"><input style='display: none;' type='checkbox' id='"+Entity.id +"' data-item='" + Entity.id + "' data-type='"+Type+"' data-new_item='' data-uuid='"+uuid+"'  class=\"form-check-input item \" checked='checked'></td>" +
+                    "<td class=\"painting-card-cell\" colspan='20'>" +
+                        "<div class='painting-card'>" +
+                            "<div class='painting-card__header'>" +
+                                "<a target='_blank' href='https://crm.zoho.eu/crm/deinautoguide/tab/CustomModule47/" + Entity.id + "' id='Record_Name-" + uuid + "' class='painting-card__title'>" + Name + "</a>" +
+                                metaHtml +
+                            "</div>" +
+                            descriptionHtml +
+                            "<div class='painting-card__fields'>" +
+                                offerField +
+                                secondaryField +
+                            "</div>" +
+                        "</div>" +
+                    "</td>";
             }
             if(Type === "Transports")
             {
@@ -699,13 +776,9 @@ Table = {
             if(Type === "Vendors")
             {
 
-                column.innerHTML = "" +
-                    "<td style=\"width: 26px;\"><input style='display: none;' type='checkbox' data-new_item='' class=\"form-check-input item \" checked='checked'></td>"+
-                    "<td style=\"width: 100px;\"></td>" +
-                    "<td style=\"width: 86px;text-align: end;vertical-align: middle;font-size:0.9rem;color:#414346;font-family: Zoho_Puvi_Medium, sans-serif;font-weight: bold;\">Vendor:</td>";
-
+                column.classList.add("painting-summary-row");
                 var html = "" +
-                    "<select style=\"height: 35px;font-size:0.9rem;color:#414346;font-family: Zoho_Puvi_Medium, sans-serif;\" class=\"form-select\" id='Vendor'>";
+                    "<select class=\"form-select painting-select\" id='Vendor'>";
 
                 self.Vendors.data.forEach(function(Vendor){
                     if(Vendor.Type_of_Vendor === "Paintings")
@@ -716,30 +789,54 @@ Table = {
                 html+="</select>";
 
 
+                column.innerHTML =
+                    "<td class=\"painting-checkbox-cell\"><input style='display: none;' type='checkbox' data-new_item='' class=\"form-check-input item \" checked='checked'></td>";
                 column.innerHTML +=
-                    "<td style=\"width: 100px;\">" + html + "</td>";
+                    "<td class=\"painting-card-cell\" colspan='20'>" +
+                        "<div class='painting-summary-card painting-summary-card--inline'>" +
+                            "<div>" +
+                                "<div class='painting-summary-card__label'>Vendor</div>" +
+                                "<p class='painting-summary-card__helper'>Select the partner that will carry out this paint job.</p>" +
+                            "</div>" +
+                            "<div class='painting-summary-card__action'>" + html + "</div>" +
+                        "</div>" +
+                    "</td>";
             }
             if(Type === "Match Total Net Cost")
             {
 
+                column.classList.add("painting-summary-row");
                 column.innerHTML = "" +
-                    "<td style=\"width: 26px;\"><input style='display: none;' type='checkbox' data-new_item='' class=\"form-check-input item \"></td>"+
-                    "<td style=\"width: 100px;\"></td>"+
-                    "<td style=\"width: 86px;vertical-align: middle;font-size:1.1rem;color:#414346;font-family: Zoho_Puvi_Medium, sans-serif;font-weight: bold;\">" +
-                    "Total Net Cost:" +
-                    "</td>"+
-                    "<td style=\"width: 86px;\"><input style=\"height: 35px;\" id='Total_Net_Cost' class=\"form-control match-validation\"  value='"+0.00.toFixed(2)+"' readonly></td>";
+                    "<td class=\"painting-checkbox-cell\"><input style='display: none;' type='checkbox' data-new_item='' class=\"form-check-input item \"></td>" +
+                    "<td class=\"painting-card-cell\" colspan='20'>" +
+                        "<div class='painting-summary-card'>" +
+                            "<div>" +
+                                "<div class='painting-summary-card__label'>Total Net Cost</div>" +
+                                "<p class='painting-summary-card__helper'>Running total of the selected painting lines.</p>" +
+                            "</div>" +
+                            "<div class='painting-summary-card__action'>" +
+                                "<input id='Total_Net_Cost' class='form-control painting-input painting-input--emphasis match-validation'  value='"+0.00.toFixed(2)+"' readonly>" +
+                            "</div>" +
+                        "</div>" +
+                    "</td>";
             }
             if(Type === "Match Total Cost and Bills")
             {
 
+                column.classList.add("painting-summary-row");
                 column.innerHTML = "" +
-                    "<td style=\"width: 26px;\"><input style='display: none;' type='checkbox' data-new_item='' class=\"form-check-input item \"></td>"+
-                    "<td style=\"width: 100px;\"></td>"+
-                    "<td style=\"width: 86px;vertical-align: middle;font-size:1.1rem;color:#414346;font-family: Zoho_Puvi_Medium, sans-serif;font-weight: bold;\">" +
-                    "Total Cost and Bills:" +
-                    "</td>"+
-                    "<td style=\"width: 86px;\"><input style=\"height: 35px;\"  class=\"form-control match-validation\"  value='"+self.Total_Cost_and_Bills.toFixed(2)+"' readonly></td>";
+                    "<td class=\"painting-checkbox-cell\"><input style='display: none;' type='checkbox' data-new_item='' class=\"form-check-input item \"></td>" +
+                    "<td class=\"painting-card-cell\" colspan='20'>" +
+                        "<div class='painting-summary-card'>" +
+                            "<div>" +
+                                "<div class='painting-summary-card__label'>Approved Total</div>" +
+                                "<p class='painting-summary-card__helper'>Reference amount pulled from the Painting record.</p>" +
+                            "</div>" +
+                            "<div class='painting-summary-card__action'>" +
+                                "<input class='form-control painting-input match-validation'  value='"+self.Total_Cost_and_Bills.toFixed(2)+"' readonly>" +
+                            "</div>" +
+                        "</div>" +
+                    "</td>";
             }
             if(Type === "Net Cost Transport")
             {
